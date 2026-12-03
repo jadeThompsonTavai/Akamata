@@ -35,6 +35,7 @@ export default function Pathways() {
             </div>
             <span>
               <Link className="btn" to={`/admin/pathways/${p.id}`}>Edit</Link>{' '}
+              <ExportButton kind="pathway" id={p.id} title={p.title} />{' '}.
               <button onClick={() => toggle(p)}>{p.published ? 'Unpublish' : 'Publish'}</button>{' '}
               <button className="danger" onClick={() => remove(p)}>Delete</button>
             </span>

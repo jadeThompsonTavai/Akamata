@@ -1,0 +1,7 @@
+/* import page */
+.code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:320px}
+.issues{margin:8px 0;padding-left:20px;font-size:13px}
+.issues.bad{color:var(--no)}.issues.warn{color:var(--mu)}
+.pv{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--ln)}
+.pv:last-child{border:0}.pv select{width:auto;max-width:100%}
+details.panel summary{cursor:pointer}details.panel ul{font-size:14px;margin:12px 0}

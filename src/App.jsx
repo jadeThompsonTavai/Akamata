@@ -14,6 +14,7 @@ import Contact from './pages/Contact'
 import Pathway from './pages/Pathway'
 import Pathways from './pages/Pathways'
 import PathwayEditor from './pages/PathwayEditor'
+import ImportContent from './pages/ImportContent'
 import { Privacy, Story, Terms } from './pages/Static'
 
 function AdminOnly({ children }) {
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="/admin/pathways/:id" element={<AdminOnly><PathwayEditor /></AdminOnly>} />
           <Route path="/admin/:id" element={<AdminOnly><Editor /></AdminOnly>} />
           <Route path="*" element={<p>Page not found.</p>} />
+          <Route path="/admin/import" element={<AdminOnly><ImportContent /></AdminOnly>} />
         </Routes>
       </main>
       <Footer />
