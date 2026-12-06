@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { mediaPathsIn, removeMedia } from '../lib/media'
+import ExportButton from '../components/ExportButton'
 
 export default function Admin() {
   const [mods, setMods] = useState(null)
@@ -32,6 +33,8 @@ export default function Admin() {
       <div className="row">
         <h1>Manage content</h1>
         <span>
+          <Link className="btn" to="/admin/pathways">Pathways</Link>{' '}
+          <Link className="btn" to="/admin/import">Import</Link>{' '}
           <Link className="btn" to="/admin/requests">Requests{fresh ? ` (${fresh} new)` : ''}</Link>{' '}
           <Link className="btn primary" to="/admin/new">New guide</Link>
         </span>
@@ -46,6 +49,7 @@ export default function Admin() {
             </div>
             <span>
               <Link className="btn" to={`/admin/${m.id}`}>Edit</Link>{' '}
+              <ExportButton kind="module" id={m.id} title={m.title} />{' '}
               <button onClick={() => togglePublish(m)}>{m.published ? 'Unpublish' : 'Publish'}</button>{' '}
               <button className="danger" onClick={() => remove(m)}>Delete</button>
             </span>
