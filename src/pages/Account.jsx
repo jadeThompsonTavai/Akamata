@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/useAuth'
 import PasswordInput from '../components/PasswordInput'
 import '../password.css'
+
+// How long someone must wait before asking for another reset email.
+// Keep this in step with "Minimum interval per user" in Supabase (Authentication, Emails, SMTP Settings).
+const RESET_COOLDOWN_SECONDS = 180
+const COOLDOWN_KEY = 'akamata-reset-last'
+const lastSent = () => { try { return +localStorage.getItem(COOLDOWN_KEY) || 0 } catch { return 0 } }
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 
 export default function Account() {
   const { session, profile } = useAuth()
@@ -13,6 +20,14 @@ export default function Account() {
   const [f, setF] = useState({ name: '', email: '', password: '' })
   const [msg, setMsg] = useState('')
   const [sent, setSent] = useState(false)
+  const [now, setNow] = useState(Date.now())
+  const wait = Math.max(0, Math.ceil((lastSent() + RESET_COOLDOWN_SECONDS * 1000 - now) / 1000)) // seconds left
+  const waiting = wait > 0
+  useEffect(() => {
+    if (!waiting) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [waiting])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const go = (m) => { setMode(m); setMsg(''); setSent(false) }
 
@@ -31,14 +46,17 @@ export default function Account() {
   async function sendReset(e) {
     e.preventDefault()
     setMsg('')
+    if (waiting) return setMsg(`Please wait ${clock(wait)} before asking for another email.`)
     const { error } = await supabase.auth.resetPasswordForEmail(f.email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`
     })
     if (error) {
       return setMsg(error.status === 429
-        ? 'Please wait a minute before asking for another email.'
+        ? 'Please wait a few minutes before asking for another email.'
         : 'We couldn’t send that just now. Please try again.')
     }
+    try { localStorage.setItem(COOLDOWN_KEY, String(Date.now())) } catch { /* storage unavailable */ }
+    setNow(Date.now())
     // The same message whether or not an account exists, so nobody can use this to find out who has one.
     setSent(true)
   }
@@ -62,7 +80,12 @@ export default function Account() {
             If there’s an account for {f.email.trim()}, we’ve sent a link to reset your password. It can take a
             few minutes to arrive, so check your spam folder too. The link works once and only for a limited time.
           </p>
-          <div className="row"><span /><button className="primary" onClick={() => go('in')}>Back to sign in</button></div>
+          <div className="row">
+            <button className="ghost" disabled={waiting} onClick={() => setSent(false)}>
+              {waiting ? `Send another in ${clock(wait)}` : 'Send another link'}
+            </button>
+            <button className="primary" onClick={() => go('in')}>Back to sign in</button>
+          </div>
         </div>
       )
     }
@@ -75,7 +98,7 @@ export default function Account() {
         {msg && <p role="alert">{msg}</p>}
         <div className="row">
           <button type="button" className="ghost" onClick={() => go('in')}>Back to sign in</button>
-          <button className="primary">Send reset link</button>
+          <button className="primary" disabled={waiting}>{waiting ? `Send again in ${clock(wait)}` : 'Send reset link'}</button>
         </div>
       </form>
     )
