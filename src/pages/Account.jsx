@@ -7,7 +7,7 @@ import '../password.css'
 
 // How long someone must wait before asking for another reset email.
 // Keep this in step with "Minimum interval per user" in Supabase (Authentication, Emails, SMTP Settings).
-const RESET_COOLDOWN_SECONDS = 180
+const RESET_COOLDOWN_SECONDS = 60
 const COOLDOWN_KEY = 'akamata-reset-last'
 const lastSent = () => { try { return +localStorage.getItem(COOLDOWN_KEY) || 0 } catch { return 0 } }
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
