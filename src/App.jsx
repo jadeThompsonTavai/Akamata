@@ -16,6 +16,7 @@ import Pathways from './pages/Pathways'
 import PathwayEditor from './pages/PathwayEditor'
 import ImportContent from './pages/ImportContent'
 import { Privacy, Story, Terms } from './pages/Static'
+import ResetPassword from './pages/ResetPassword'
 
 function AdminOnly({ children }) {
   const { ready, session, profile, isAdmin } = useAuth()
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="/admin/:id" element={<AdminOnly><Editor /></AdminOnly>} />
           <Route path="*" element={<p>Page not found.</p>} />
           <Route path="/admin/import" element={<AdminOnly><ImportContent /></AdminOnly>} />
+          <Route path="/reset-password" element={<ResetPassword />} />
         </Routes>
       </main>
       <Footer />
