@@ -1,0 +1,11 @@
+/* Pathway edit panel and project brief upload */
+.admin-bar{display:flex;gap:10px;justify-content:flex-end;margin:12px 0}
+.admin-bar button,.admin-bar .btn{display:inline-flex;align-items:center;gap:6px}
+.pw-edit h2{margin-top:0}
+.pw-edit .row{margin-top:14px}
+.brief-up{margin:6px 0 4px}
+.brief-file{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.brief-file a{word-break:break-all}
+.pw-card .link{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.proj .btn-dark{margin-top:14px}
+.err{color:var(--no);margin:8px 0 0}

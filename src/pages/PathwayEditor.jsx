@@ -3,11 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import CategoryPicker from '../components/CategoryPicker'
+import BriefUpload from '../components/BriefUpload'
+import { removeBrief } from '../lib/brief'
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 const blank = {
   title: '', category: '', summary: '', description: '', level: 'Beginner',
-  before_you_begin: [], outcomes: [], project_title: '', project_text: '', module_ids: [], published: false
+  before_you_begin: [], outcomes: [], project_title: '', project_text: '', module_ids: [], published: false,
+  project_brief_url: null, project_brief_name: null
 }
 const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean)
 
@@ -25,6 +28,7 @@ export default function PathwayEditor() {
   const [drag, setDrag] = useState(null)
   const [over, setOver] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [savedBrief, setSavedBrief] = useState(null) // the brief stored when this page loaded
 
   useEffect(() => {
     ;(async () => {
@@ -37,6 +41,7 @@ export default function PathwayEditor() {
       const list = m.data || []
       setMods(list)
       setCats([...new Set([...list.map((x) => x.role), ...(pc.data || []).map((x) => x.category)].filter(Boolean))])
+      setSavedBrief(pw.data.project_brief_url || null)
       setBefore(pw.data.before_you_begin.join('\n'))
       setOutcomes(pw.data.outcomes.join('\n'))
       // Drop stages whose guide has since been deleted.
@@ -78,13 +83,16 @@ export default function PathwayEditor() {
       description: p.description.trim(), level: p.level,
       before_you_begin: lines(before), outcomes: lines(outcomes),
       project_title: p.project_title.trim(), project_text: p.project_text.trim(),
+      project_brief_url: p.project_brief_url || null, project_brief_name: p.project_brief_name || null,
       module_ids: p.module_ids, published: p.published, updated_at: new Date().toISOString()
     }
     const { error } = isNew
       ? await supabase.from('pathways').insert(payload)
       : await supabase.from('pathways').update(payload).eq('id', id)
     setBusy(false)
-    error ? alert(error.message) : nav('/admin/pathways')
+    if (error) return alert(error.message)
+    if (savedBrief && savedBrief !== payload.project_brief_url) await removeBrief(savedBrief)
+    nav('/admin/pathways')
   }
 
   return (
@@ -151,6 +159,10 @@ export default function PathwayEditor() {
         <input value={p.project_title} maxLength={120} onChange={(e) => set({ project_title: e.target.value })} />
         <label>Final project brief</label>
         <textarea rows={5} value={p.project_text} onChange={(e) => set({ project_text: e.target.value })} />
+        <label>Project brief file</label>
+        <BriefUpload
+          value={p.project_brief_url ? { url: p.project_brief_url, name: p.project_brief_name } : null}
+          onChange={(b) => set({ project_brief_url: b?.url || null, project_brief_name: b?.name || null })} />
       </div>
 
       <label className="check"><input type="checkbox" checked={p.published} onChange={(e) => set({ published: e.target.checked })} /> Published (visible to learners)</label>
