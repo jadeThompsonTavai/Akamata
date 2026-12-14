@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowUpRight, Check, Sprout } from 'lucide-react'
+import { ArrowUpRight, Check, FileText, Pencil, Sprout } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useProgress } from '../lib/progress'
 import { fmtTime } from '../lib/format'
+import { useAuth } from '../lib/useAuth'
+import { removeBrief } from '../lib/brief'
+import BriefUpload from '../components/BriefUpload'
+
+const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean)
 
 export default function Pathway() {
   const { id } = useParams()
@@ -11,6 +16,10 @@ export default function Pathway() {
   const [mods, setMods] = useState([])
   const [error, setError] = useState(false)
   const [progress] = useProgress()
+  const { isAdmin } = useAuth()
+  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     supabase.from('pathways').select('*').eq('id', id).single().then(async ({ data, error }) => {
@@ -32,13 +41,66 @@ export default function Pathway() {
   const cur = mods.findIndex((m) => !isDone(m)) // first stage not yet finished, -1 when all done
   const mins = mods.reduce((a, m) => a + m.mins, 0)
   const target = mods[cur >= 0 ? cur : 0]
-  const hasProject = !!(pw.project_title || pw.project_text)
+  const brief = pw.project_brief_url ? { url: pw.project_brief_url, name: pw.project_brief_name } : null
+  const hasProject = !!(pw.project_title || pw.project_text || brief)
   const hasBefore = pw.before_you_begin.length > 0
   const num = (i) => String(i + 1).padStart(2, '0')
+
+  function startEdit() {
+    setForm({
+      outcomes: pw.outcomes.join('\n'), before: pw.before_you_begin.join('\n'),
+      project_title: pw.project_title, project_text: pw.project_text, brief
+    })
+    setEditing(true)
+  }
+
+  async function cancelEdit() {
+    // A brief uploaded during this edit but not saved is removed again.
+    if (form.brief?.url && form.brief.url !== pw.project_brief_url) await removeBrief(form.brief.url)
+    setEditing(false)
+  }
+
+  async function saveEdit() {
+    setBusy(true)
+    const patch = {
+      outcomes: lines(form.outcomes), before_you_begin: lines(form.before),
+      project_title: form.project_title.trim(), project_text: form.project_text.trim(),
+      project_brief_url: form.brief?.url || null, project_brief_name: form.brief?.name || null,
+      updated_at: new Date().toISOString()
+    }
+    const { error } = await supabase.from('pathways').update(patch).eq('id', pw.id)
+    setBusy(false)
+    if (error) return alert(error.message)
+    if (pw.project_brief_url && pw.project_brief_url !== patch.project_brief_url) await removeBrief(pw.project_brief_url)
+    setPw({ ...pw, ...patch })
+    setEditing(false)
+  }
 
   return (
     <div className="pw-page">
       <div className="in">
+        {isAdmin && (
+          <div className="admin-bar">
+            {!editing && <button type="button" onClick={startEdit}><Pencil size={14} /> Edit this roadmap</button>}
+            <Link className="btn" to={`/admin/pathways/${pw.id}`}>Stages and details</Link>
+          </div>
+        )}
+        {isAdmin && editing && form && (
+          <section className="panel pw-edit" aria-label="Edit roadmap">
+            <h2>Edit roadmap</h2>
+            <label>What to expect: you’ll leave able to (one item per line)</label>
+            <textarea rows={4} value={form.outcomes} onChange={(e) => setForm({ ...form, outcomes: e.target.value })} />
+            <label>Before you begin (one item per line)</label>
+            <textarea rows={4} value={form.before} onChange={(e) => setForm({ ...form, before: e.target.value })} />
+            <label>Final project title</label>
+            <input value={form.project_title} maxLength={120} onChange={(e) => setForm({ ...form, project_title: e.target.value })} />
+            <label>Final project description</label>
+            <textarea rows={5} value={form.project_text} onChange={(e) => setForm({ ...form, project_text: e.target.value })} />
+            <label>Project brief file</label>
+            <BriefUpload value={form.brief} onChange={(b) => setForm({ ...form, brief: b })} />
+            <div className="row"><button type="button" disabled={busy} onClick={cancelEdit}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={saveEdit}>{busy ? 'Saving…' : 'Save changes'}</button></div>
+          </section>
+        )}
         <div className="crumbs">
           <Link to="/#roadmaps">All roadmaps</Link><span>/</span><span>{pw.category}</span><span>/</span><span>{pw.title}</span>
         </div>
@@ -67,6 +129,7 @@ export default function Pathway() {
               <h3>{pw.project_title || 'Make something real'}</h3>
               {pw.project_text && <p>{pw.project_text}</p>}
               <a className="link" href="#project">See the brief <ArrowUpRight size={14} /></a>
+              {brief && <a className="link" href={brief.url} target="_blank" rel="noreferrer"><FileText size={14} /> Download the brief</a>}
             </aside>
           )}
         </section>
@@ -149,6 +212,7 @@ export default function Pathway() {
             <span className="eyebrow">Your final project</span>
             <h2 className="how-title">{pw.project_title || 'Make something real'}</h2>
             <p style={{ maxWidth: 640, whiteSpace: 'pre-wrap' }}>{pw.project_text}</p>
+            {brief && <a className="btn-dark" href={brief.url} target="_blank" rel="noreferrer"><FileText size={15} /> Download the project brief{brief.name ? ` (${brief.name})` : ''}</a>}
           </section>
         </div>
       )}
