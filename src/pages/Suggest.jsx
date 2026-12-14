@@ -3,6 +3,26 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/useAuth'
 
+// Each new suggestion is also emailed through Web3Forms (same key as the contact form).
+const KEY = import.meta.env.VITE_WEB3FORMS_KEY
+
+// Best effort: the suggestion is already saved in Supabase, so a failed email never blocks the person.
+function emailSuggestion({ email, subject, notes }) {
+  if (!KEY) return console.warn('VITE_WEB3FORMS_KEY is not set, so suggestions are not emailed.')
+  fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      access_key: KEY,
+      subject: `New roadmap suggestion: ${subject}`,
+      from_name: 'Akamata',
+      email,
+      suggestion: subject,
+      notes: notes || '(none)'
+    })
+  }).catch(() => {})
+}
+
 export default function Suggest() {
   const { session } = useAuth()
   const [params] = useSearchParams()
@@ -19,11 +39,10 @@ export default function Suggest() {
     e.preventDefault()
     if (trap) return setState('done')
     setState('sending')
-    const { error } = await supabase.from('requests').insert({
-      email: f.email.trim(),
-      subject: f.subject.trim(),
-      notes: f.notes.trim() || null
-    })
+    const row = { email: f.email.trim(), subject: f.subject.trim(), notes: f.notes.trim() || null }
+    const { error } = await supabase.from('requests').insert(row)
+    // Only email genuinely new suggestions, not repeats (23505) or failed saves.
+    if (!error) emailSuggestion(row)
     // 23505 = this person already asked for this, which is fine from their side.
     setState(error && error.code !== '23505' ? 'error' : 'done')
   }
