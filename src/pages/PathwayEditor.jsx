@@ -5,12 +5,13 @@ import { supabase } from '../lib/supabase'
 import CategoryPicker from '../components/CategoryPicker'
 import BriefUpload from '../components/BriefUpload'
 import { removeBrief } from '../lib/brief'
+import { parseResources, resourcesToText } from '../lib/resources'
 
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced']
 const blank = {
   title: '', category: '', summary: '', description: '', level: 'Beginner',
   before_you_begin: [], outcomes: [], project_title: '', project_text: '', module_ids: [], published: false,
-  project_brief_url: null, project_brief_name: null
+  project_brief_url: null, project_brief_name: null, resources: []
 }
 const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean)
 
@@ -24,6 +25,7 @@ export default function PathwayEditor() {
   const [cats, setCats] = useState([])
   const [before, setBefore] = useState('')
   const [outcomes, setOutcomes] = useState('')
+  const [resources, setResources] = useState('')
   const [pick, setPick] = useState('')
   const [drag, setDrag] = useState(null)
   const [over, setOver] = useState(null)
@@ -44,6 +46,7 @@ export default function PathwayEditor() {
       setSavedBrief(pw.data.project_brief_url || null)
       setBefore(pw.data.before_you_begin.join('\n'))
       setOutcomes(pw.data.outcomes.join('\n'))
+      setResources(resourcesToText(pw.data.resources))
       // Drop stages whose guide has since been deleted.
       setP({ ...pw.data, module_ids: pw.data.module_ids.filter((x) => list.some((y) => y.id === x)) })
     })()
@@ -84,6 +87,7 @@ export default function PathwayEditor() {
       before_you_begin: lines(before), outcomes: lines(outcomes),
       project_title: p.project_title.trim(), project_text: p.project_text.trim(),
       project_brief_url: p.project_brief_url || null, project_brief_name: p.project_brief_name || null,
+      resources: parseResources(resources),
       module_ids: p.module_ids, published: p.published, updated_at: new Date().toISOString()
     }
     const { error } = isNew
@@ -163,6 +167,8 @@ export default function PathwayEditor() {
         <BriefUpload
           value={p.project_brief_url ? { url: p.project_brief_url, name: p.project_brief_name } : null}
           onChange={(b) => set({ project_brief_url: b?.url || null, project_brief_name: b?.name || null })} />
+        <label>Useful resources (one link per line, optionally “Title | https://link”)</label>
+        <textarea rows={4} value={resources} placeholder={'MDN Web Docs | https://developer.mozilla.org\nhttps://example.com'} onChange={(e) => setResources(e.target.value)} />
       </div>
 
       <label className="check"><input type="checkbox" checked={p.published} onChange={(e) => set({ published: e.target.checked })} /> Published (visible to learners)</label>

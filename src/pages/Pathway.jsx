@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowUpRight, Check, FileText, Pencil, Sprout } from 'lucide-react'
+import { ArrowUpRight, Check, ExternalLink, FileText, Pencil, Sprout } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useProgress } from '../lib/progress'
 import { fmtTime } from '../lib/format'
 import { useAuth } from '../lib/useAuth'
 import { removeBrief } from '../lib/brief'
 import BriefUpload from '../components/BriefUpload'
+import { parseResources, resourceLabel, resourcesToText } from '../lib/resources'
 
 const lines = (s) => s.split('\n').map((x) => x.trim()).filter(Boolean)
 
@@ -44,12 +45,15 @@ export default function Pathway() {
   const brief = pw.project_brief_url ? { url: pw.project_brief_url, name: pw.project_brief_name } : null
   const hasProject = !!(pw.project_title || pw.project_text || brief)
   const hasBefore = pw.before_you_begin.length > 0
+  const resources = pw.resources || []
+  const hasResources = resources.length > 0
   const num = (i) => String(i + 1).padStart(2, '0')
 
   function startEdit() {
     setForm({
       outcomes: pw.outcomes.join('\n'), before: pw.before_you_begin.join('\n'),
-      project_title: pw.project_title, project_text: pw.project_text, brief
+      project_title: pw.project_title, project_text: pw.project_text, brief,
+      resources: resourcesToText(resources)
     })
     setEditing(true)
   }
@@ -66,6 +70,7 @@ export default function Pathway() {
       outcomes: lines(form.outcomes), before_you_begin: lines(form.before),
       project_title: form.project_title.trim(), project_text: form.project_text.trim(),
       project_brief_url: form.brief?.url || null, project_brief_name: form.brief?.name || null,
+      resources: parseResources(form.resources),
       updated_at: new Date().toISOString()
     }
     const { error } = await supabase.from('pathways').update(patch).eq('id', pw.id)
@@ -98,6 +103,8 @@ export default function Pathway() {
             <textarea rows={5} value={form.project_text} onChange={(e) => setForm({ ...form, project_text: e.target.value })} />
             <label>Project brief file</label>
             <BriefUpload value={form.brief} onChange={(b) => setForm({ ...form, brief: b })} />
+            <label>Useful resources (one link per line, optionally “Title | https://link”)</label>
+            <textarea rows={4} value={form.resources} placeholder={'MDN Web Docs | https://developer.mozilla.org\nhttps://example.com'} onChange={(e) => setForm({ ...form, resources: e.target.value })} />
             <div className="row"><button type="button" disabled={busy} onClick={cancelEdit}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={saveEdit}>{busy ? 'Saving…' : 'Save changes'}</button></div>
           </section>
         )}
@@ -141,6 +148,7 @@ export default function Pathway() {
             <a href="#path">The learning path</a>
             {hasProject && <a href="#project">Your final project</a>}
             {hasBefore && <a href="#before">Before you begin</a>}
+            {hasResources && <a href="#resources">Useful Resources</a>}
           </nav>
           <div className="prog"><span>{done}/{mods.length} stages</span><div className="bar"><i style={{ width: `${mods.length ? (done / mods.length) * 100 : 0}%` }} /></div></div>
         </div>
@@ -205,6 +213,24 @@ export default function Pathway() {
           )}
         </aside>
       </div>
+
+      {hasResources && (
+        <div className="in">
+          <section id="resources" className="proj">
+            <span className="eyebrow">Keep learning</span>
+            <h2 className="how-title">Useful Resources</h2>
+            <ul className="res-list">
+              {resources.map((r, i) => (
+                <li key={i}>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink size={14} /> {resourceLabel(r)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
 
       {hasProject && (
         <div className="in">

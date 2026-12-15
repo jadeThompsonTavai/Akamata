@@ -161,4 +161,4 @@ h1.display{font-size:clamp(36px,5.2vw,56px);line-height:1.08;margin:18px 0}
   .hero{padding-top:32px}.float{left:12px}.hide-sm{display:none}
   .main-nav{gap:14px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}.res-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px;max-width:640px}.res-list a{display:inline-flex;gap:8px;align-items:center;word-break:break-word}.res-list svg{flex:none;color:var(--br)}
